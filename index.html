@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ETF 配置與複利試算</title>
+  <meta name="description" content="依投資目標、持有期間與風險承受度產生 ETF 研究配置，並以逐月複利與蒙地卡羅模擬 10 年資產區間。">
+  <meta property="og:title" content="ETF 配置與複利試算">
+  <meta property="og:description" content="回答 4 個問題，取得 ETF 研究配置與 10 年資產區間試算。">
+  <meta name="theme-color" content="#4338ca">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234338ca'/%3E%3Cpath d='M16 2a14 14 0 0 1 14 14H16z' fill='%2338bdf8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>ETF 配置與複利試算</h1>
+          <p>目標、期間、風險共同決定配置；結果以區間呈現</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost hidden" id="btnRestart">重新調整</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ============ 問卷 ============ -->
+    <section id="quizSection" class="quiz">
+      <div class="intro">
+        <span class="pill">研究方案產生器</span>
+        <h2>先決定目標與風險，再挑 ETF</h2>
+        <p>回答下列問題，系統會產生一組研究用配置，並模擬 10 年資產可能落在的區間。</p>
+      </div>
+
+      <form id="etfForm" novalidate>
+        <fieldset class="card">
+          <legend><span class="num">1</span>主要投資目標</legend>
+          <div class="options">
+            <label class="opt"><input type="radio" name="goal" value="growth" checked><span>長期資產成長</span></label>
+            <label class="opt"><input type="radio" name="goal" value="cashflow"><span>每月或每季現金流</span></label>
+            <label class="opt"><input type="radio" name="goal" value="global"><span>分散台股風險、佈局海外</span></label>
+            <label class="opt"><input type="radio" name="goal" value="theme"><span>參與 AI、科技等產業趨勢</span></label>
+            <label class="opt"><input type="radio" name="goal" value="trade"><span>短期資金停泊或避險</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="num">2</span>預計持有多久？</legend>
+          <div class="options row">
+            <label class="opt"><input type="radio" name="horizon" value="short"><span>1 年以內</span></label>
+            <label class="opt"><input type="radio" name="horizon" value="medium"><span>1 至 5 年</span></label>
+            <label class="opt"><input type="radio" name="horizon" value="long" checked><span>5 年以上</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="num">3</span>能承受多大的帳面虧損？</legend>
+          <div class="options">
+            <label class="opt"><input type="radio" name="risk" value="low"><span>低：一年跌 10% 就會想賣</span></label>
+            <label class="opt"><input type="radio" name="risk" value="medium" checked><span>中：可接受一年跌 20% 左右</span></label>
+            <label class="opt"><input type="radio" name="risk" value="high"><span>高：跌 30% 以上也能續抱</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="num">4</span>收到配息後怎麼處理？</legend>
+          <div class="options row">
+            <label class="opt"><input type="radio" name="dividend" value="reinvest" checked><span>全部再投入</span></label>
+            <label class="opt"><input type="radio" name="dividend" value="flexible"><span>一半再投入</span></label>
+            <label class="opt"><input type="radio" name="dividend" value="spend"><span>全部領出花用</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="num">5</span>想加重的 ETF 類別（可多選，可不選）</legend>
+          <p class="hint">勾選的類別會在基礎配置上「加重」，不會整組取代；槓桿型只在風險選「高」時納入，且上限 10%。</p>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" name="cat" value="market"><span>市值型<small>0050、006208</small></span></label>
+            <label class="chip"><input type="checkbox" name="cat" value="dividend"><span>高股息<small>0056、00878、00919</small></span></label>
+            <label class="chip"><input type="checkbox" name="cat" value="tech"><span>科技<small>00881、00929</small></span></label>
+            <label class="chip"><input type="checkbox" name="cat" value="esg"><span>ESG／公司治理<small>00692</small></span></label>
+            <label class="chip"><input type="checkbox" name="cat" value="bond"><span>債券<small>00720B、00679B</small></span></label>
+            <label class="chip"><input type="checkbox" name="cat" value="active"><span>主動式<small>00981A</small></span></label>
+            <label class="chip chip-warn"><input type="checkbox" name="cat" value="leveraged"><span>槓桿型<small>00631L</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="num">6</span>資金規劃</legend>
+          <div class="inputs">
+            <label class="field">
+              <span>初始投入（NT$）</span>
+              <input type="number" id="initial" name="initial" value="500000" min="0" max="1000000000" step="10000" inputmode="numeric">
+            </label>
+            <label class="field">
+              <span>每月投入（NT$，可填 0）</span>
+              <input type="number" id="monthly" name="monthly" value="20000" min="0" max="10000000" step="1000" inputmode="numeric">
+            </label>
+          </div>
+          <details class="advanced">
+            <summary>進階假設</summary>
+            <div class="inputs">
+              <label class="field">
+                <span>報酬情境</span>
+                <select id="scenario" name="scenario">
+                  <option value="conservative">保守（股 −2%、債 −1%）</option>
+                  <option value="base" selected>基準</option>
+                  <option value="optimistic">樂觀（股 +2%、債 +1%）</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>通膨率（%／年）</span>
+                <input type="number" id="inflation" name="inflation" value="2" min="0" max="10" step="0.5">
+              </label>
+              <label class="check"><input type="checkbox" id="rebalance" name="rebalance" checked><span>每年再平衡回目標權重</span></label>
+            </div>
+          </details>
+          <p class="error hidden" id="formError" role="alert"></p>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary btn-lg">產生配置與試算</button>
+      </form>
+    </section>
+
+    <!-- ============ 結果 ============ -->
+    <section id="resultSection" class="results hidden" aria-live="polite">
+      <div class="hero">
+        <span class="pill pill-on-dark">研究配置</span>
+        <h2 id="resultTitle"></h2>
+        <p id="resultDesc"></p>
+        <div class="kpis" id="kpis"></div>
+      </div>
+
+      <ul class="warnings" id="warnings"></ul>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>資產配置</h3>
+          <div class="chart-sm"><canvas id="allocationChart" aria-label="資產配置甜甜圈圖" role="img"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>標的與假設</h3>
+          <div id="etfList" class="etf-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>資產成長區間</h3>
+            <p class="sub">實線為基準路徑；色帶為 2,000 次模擬中 10%–90% 的結果範圍</p>
+          </div>
+          <div class="seg no-print" id="horizonButtons" role="tablist">
+            <button type="button" data-h="1">1 年</button>
+            <button type="button" data-h="3">3 年</button>
+            <button type="button" data-h="5">5 年</button>
+            <button type="button" data-h="10" class="active">10 年</button>
+          </div>
+        </div>
+        <div class="chart-lg"><canvas id="growthChart" aria-label="資產成長區間圖" role="img"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>年度明細（基準路徑）</h3>
+            <p class="sub">逐月投入、逐月複利；單位：新台幣</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2 even">
+        <div class="card">
+          <h3>配置重點與風險</h3>
+          <p id="analysis" class="prose"></p>
+        </div>
+        <div class="card">
+          <h3>執行建議</h3>
+          <ul id="tips" class="tips"></ul>
+        </div>
+      </div>
+
+      <div class="card actions no-print">
+        <h3>匯出與分享</h3>
+        <div class="action-grid">
+          <button type="button" class="btn btn-ghost" id="btnCsv">下載 CSV</button>
+          <button type="button" class="btn btn-ghost" id="btnPrint">列印／存 PDF</button>
+          <button type="button" class="btn btn-ghost" id="btnCopy">複製摘要</button>
+          <button type="button" class="btn btn-ghost" id="btnShare">複製分享連結</button>
+        </div>
+        <p class="toast hidden" id="toast" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>本工具僅供研究與教育用途，不構成投資建議。報酬與波動為假設值，非預測、亦非歷史績效。過去績效不代表未來報酬。</p>
+    <p id="dataMeta"></p>
+  </footer>
+</body>
+</html>
